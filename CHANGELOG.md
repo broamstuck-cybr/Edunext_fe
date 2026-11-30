@@ -7,6 +7,15 @@ Bản phát hành trên repo là **gói đã đóng gói bảo vệ**. Bản ph�
 
 ---
 
+## 1.6.4 — 30/11/2026
+
+- Bỏ `EDUNEXT_BAS_ADMIN.user.js` khỏi repo công khai: bản quản trị là admin-only, phát hành riêng cho người vận hành.
+- `SHA256SUMS.txt` chỉ còn hai tệp người dùng cài.
+
+## 1.6.3 — 30/11/2026
+
+- Dòng trạng thái kho đề gọn trong một dòng: chữ dài cắt bằng dấu ba chấm, rê chuột xem đủ, không đẩy lệch hàng hai nút Đẩy/Mở.
+
 ## 1.5.1 — 26/11/2026
 
 - Chống kẹt khi AI đã chấm mà không ra đề kế: bấm nút tiếp tục của widget, tối đa hai lần nhắc "Tiếp tục" rồi mới dừng.
