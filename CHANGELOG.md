@@ -7,6 +7,12 @@ Bản phát hành trên repo là **gói đã đóng gói bảo vệ**. Bản ph�
 
 ---
 
+## 1.7.4 — 01/12/2026
+
+- **Kho đề chỉ nhận đáp án đúng:** đáp án được giữ ở trạng thái chờ chấm; Edunext chấm “Chính xác” mới ghi vào kho, câu bị chấm sai bị bỏ. Không còn đáp án sai nằm trong kho.
+- **Đẩy thẳng lên GitHub bằng token:** thêm ô nhập token trong *Phụ lục · tuỳ chọn* (quyền ghi repo) — script gộp thẳng vào `edunext_bank/shards/*.json` của repo công khai, không cần relay. Không nhập token thì vẫn dùng relay như cũ.
+- **Không ghi trùng:** cùng câu + cùng đáp án chỉ tăng bộ đếm lượt, không tạo bản ghi mới.
+
 ## 1.7.3 — 01/12/2026
 
 - **Kho đề bật mặc định:** mọi câu đã nộp được ghi vào kho máy (tối đa 800 câu); câu lặp chỉ tăng số lượt, không ghi trùng. Bật *Dò kho đề* thì script trả lời ngay từ kho trước khi gọi AI.

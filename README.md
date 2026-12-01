@@ -1,6 +1,6 @@
 # EDUNEXT BAS
 
-![version](https://img.shields.io/badge/version-1.7.3-informational)
+![version](https://img.shields.io/badge/version-1.7.4-informational)
 ![license](https://img.shields.io/badge/license-proprietary-lightgrey)
 ![platform](https://img.shields.io/badge/platform-Tampermonkey-black)
 
@@ -64,6 +64,12 @@ Mỗi lượt chạy làm tối đa **4 bài Toán** và **3 bài** cho môn kh�
 **7. Tin nhắn có tên lửa hoặc `…/100`**
 
 Đây là hai dấu hiệu kết thúc một bài. Script coi tin có `…/100` (điểm) hoặc tên lửa là **đã xong bài**; nếu chính tin đó mời làm tiếp thì tự nhắn `Sẵn sàng` để sang bài sau. Tin mời vào bài dạng chữ (`Em đã sẵn sàng chưa?`, `Bạn muốn tiếp tục thế nào?`) cũng được trả lời tự động, không đứng im. Trong đề, tên lửa vẫn được hiểu là **phương án b** như trước.
+
+**8. Kho đề dùng chung**
+
+Mỗi câu được Edunext chấm **Chính xác** được lưu vào kho máy (tối đa 800 câu; cùng câu, cùng đáp án chỉ tăng số lượt). Bật *Dò kho đề đã giải* thì lần sau gặp lại đề đó, script trả lời ngay từ kho, không gọi AI.
+
+Muốn đẩy lên kho công khai `github.com/broamstuck-cybr/resourcepack/edunext_bank`, dán **GitHub token** có quyền ghi repo đó vào *Phụ lục · tuỳ chọn*. Script gộp thẳng vào shard `s_XX.json` và tăng `n` nếu câu đã có — không tạo bản ghi trùng. Không nhập token thì câu vẫn nằm trong kho máy, có thể xuất bằng nút *Xuất kho đề*.
 
 ## Cài đặt
 
