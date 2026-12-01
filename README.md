@@ -1,6 +1,6 @@
 # EDUNEXT BAS
 
-![version](https://img.shields.io/badge/version-1.1.3-informational)
+![version](https://img.shields.io/badge/version-1.7.2-informational)
 ![license](https://img.shields.io/badge/license-proprietary-lightgrey)
 ![platform](https://img.shields.io/badge/platform-Tampermonkey-black)
 
@@ -57,6 +57,14 @@ Script bấm nút nộp, chờ phản hồi của hệ thống, đọc trạng t
 
 Toàn bộ tiến trình chạy tuần tự, một structure tại một thời điểm. `Ctrl + Shift + X` dừng ngay vòng lặp và không nộp thêm.
 
+**6. Chỉ tiêu mỗi lượt**
+
+Mỗi lượt chạy làm tối đa **4 bài Toán** và **3 bài** cho môn khác, đổi được trong *Phụ lục · tuỳ chọn*. Khi chuyển bài, script bỏ qua bài đã đủ cấu trúc (`2/2`, `3/3`, `4/4`) — tức bài đã xong — và đứng ở đúng bài chưa làm. Đủ chỉ tiêu thì dừng, không mở thêm bài.
+
+**7. Tin nhắn có tên lửa hoặc `…/100`**
+
+Đây là hai dấu hiệu kết thúc một bài. Script coi tin có `…/100` (điểm) hoặc tên lửa là **đã xong bài**; nếu chính tin đó mời làm tiếp thì tự nhắn `Sẵn sàng` để sang bài sau. Tin mời vào bài dạng chữ (`Em đã sẵn sàng chưa?`, `Bạn muốn tiếp tục thế nào?`) cũng được trả lời tự động, không đứng im. Trong đề, tên lửa vẫn được hiểu là **phương án b** như trước.
+
 ## Cài đặt
 
 Yêu cầu Tampermonkey hoặc Violentmonkey, Developer Mode bật trong trang quản lý tiện ích. Đã thử trên Brave và Chrome; Firefox cần bật `extensions.tampermonkey.alwaysAllowScripts` nếu CSP của trang chặn.
@@ -102,6 +110,8 @@ sha256sum -c SHA256SUMS.txt
 
 Tệp trong repo là bản đã nén và làm rối, không phải mã nguồn gốc. Mã nguồn phát triển không công khai.
 
+Từ 1.7.0 bản phát hành **chạy mã trực tiếp, không dùng `eval`**. Lý do: EduNext phát `Content-Security-Policy` với `script-src` không có `unsafe-eval` và `require-trusted-types-for 'script'`; trên Chrome MV3, Tampermonkey chạy userscript trong ngữ cảnh bị chính sách đó áp lên nên `eval()` và `new Function()` đều bị chặn — bản mã hoá nhiều tầng trước đây không nạp được và chỉ hiện bảng đỏ *“trình quản lý userscript chặn eval”*. Gói mã hoá 2 tầng vẫn được giữ nội bộ cho môi trường cho phép `eval`, không phát hành ở đây.
+
 ## Giới hạn
 
 - Tuyến cầu nối Gemini phụ thuộc DOM của `gemini.google.com`. Google đổi cấu trúc trang là hỏng, phải sửa selector.
@@ -114,6 +124,12 @@ Tệp trong repo là bản đã nén và làm rối, không phải mã nguồn g
 **Script dừng giữa bài.** Đọc dòng cuối trong console nội bộ. Thường gặp: hết hạn mức (`429`), key hết hiệu lực (`401`), hoặc trang đang chặn do nộp quá nhanh.
 
 **Không thấy bảng điều khiển.** Kiểm tra Developer Mode đã bật, userscript đã bật trong Tampermonkey, và trang khớp `@match`. Thử `Ctrl + Shift + E` nếu trang giữ phím.
+
+**Bảng đỏ “trình quản lý userscript chặn eval”.** Bản cũ (≤ 1.6.4) mã hoá bằng `eval` nên bị CSP của EduNext chặn trên Chrome. Cài lại bản 1.7.0 trở lên.
+
+**Cài rồi mà không thấy bảng điều khiển.** Chrome 138+ và Brave mới mặc định tắt quyền chạy userscript cho từng extension. Mở `chrome://extensions` → Tampermonkey → bật **Allow User Scripts** (Cho phép user script), rồi tải lại trang EduNext.
+
+**Có nhiều bản EDUNEXT BAS cùng cài.** Mỗi bản đều nộp bài, dễ nộp trùng. Trong Tampermonkey chỉ giữ **một** bản mới nhất (`Ctrl + E` → kiểm tra số phiên bản ở console).
 
 **Nộp xong nhưng điểm không đổi.** EduNext chấm bất đồng bộ; script đọc lại tiến độ sau một khoảng chờ. Nếu vẫn không đổi, tải lại trang rồi chạy lại bài đó.
 

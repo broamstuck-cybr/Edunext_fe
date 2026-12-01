@@ -7,6 +7,21 @@ Bản phát hành trên repo là **gói đã đóng gói bảo vệ**. Bản ph�
 
 ---
 
+## 1.7.2 — 01/12/2026
+
+- **Không còn bỏ sót bài chưa làm:** hàm nhận diện “bài đã xong” từng khớp cả class `not-done`/`undone`, nên bài `0/2` bị coi như đã hoàn thành và bị nhảy qua.
+- **Không tự khoá cả phiên vì 429 oan:** khoá tần suất dài bất thường (hàng giờ) bị rút về tối đa 15 phút; cầu Gemini web trả `503` khi hàng đợi bận thay vì `429`, để script phân biệt “cầu bận” với “máy chủ AI chặn”.
+- **Đọc đề có hình ổn định hơn:** đóng lớp phủ xem ảnh của Gemini sau khi đính ảnh, không để nó chặn ô soạn.
+- **Cầu Gemini web tự phục hồi:** giãn nhịp giữa các lượt, tự làm mới tab và thử lại một lần khi lượt trả lời lỗi.
+
+## 1.7.0 — 30/11/2026
+
+- **Sửa lỗi không nạp được trên GitHub:** EduNext phát `Content-Security-Policy` (`script-src` không có `unsafe-eval`, bật `require-trusted-types-for 'script'`); trên Chrome MV3, Tampermonkey chạy userscript trong ngữ cảnh bị chính sách đó áp lên nên `eval()` và `new Function()` bị chặn — bản mã hoá nhiều tầng chỉ hiện bảng đỏ *“trình quản lý userscript chặn eval”*. Bản phát hành từ 1.7.0 chạy mã trực tiếp (vẫn nén và làm rối), không dùng `eval`. Đã đo lại trên trang thật bằng Tampermonkey: script gắn được (`__EDUNEXT_BAS__`, 1 host, không bảng đỏ).
+- **Chỉ tiêu mỗi lượt:** tối đa 4 bài Toán, 3 bài môn khác (đổi trong *Phụ lục · tuỳ chọn*). Khi chuyển bài, bỏ qua bài đã đủ cấu trúc (`2/2`, `3/3`, `4/4`).
+- **Nhận diện kết thúc bài:** tin có `…/100` hoặc 🚀 được tính là xong bài; nếu tin đó mời làm tiếp thì tự nhắn `Sẵn sàng`. Tin mời vào bài dạng chữ cũng được trả lời tự động, không đứng im.
+- **Tự chuyển bài bật mặc định** cho bản cài mới.
+- Bản mã hoá 2 tầng vẫn được giữ nội bộ (`release/EDUNEXT_BAS.enc.user.js`), không phát hành.
+
 ## 1.6.4 — 30/11/2026
 
 - Bỏ `EDUNEXT_BAS_ADMIN.user.js` khỏi repo công khai: bản quản trị là admin-only, phát hành riêng cho người vận hành.
