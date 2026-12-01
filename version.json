@@ -1,9 +1,9 @@
 {
-  "version": "1.7.2",
-  "latest": "1.7.2",
+  "version": "1.7.3",
+  "latest": "1.7.3",
   "url": "https://raw.githubusercontent.com/broamstuck-cybr/Edunext_fe/main/EDUNEXT_BAS.user.js",
-  "notes": "Bản 1.7.2 · không bỏ sót bài chưa làm, chống khoá 429 oan, cầu Gemini tự phục hồi, chỉ tiêu 4 bài Toán / 3 bài môn khác.",
-  "min": "1.7.2",
-  "builtAt": "2026-12-01T07:09:12.006Z",
-  "sha256": "087ce1ffd8c54ef99a3dfd481392324d19492ea78c00c3b69544de1c40ab033a"
+  "notes": "Bản 1.7.3 · mọi câu đã nộp vào kho đề, tra kho trước khi gọi AI, chống bỏ sót bài chưa làm, chống khoá 429 oan.",
+  "min": "1.7.3",
+  "builtAt": "2026-12-01T07:22:39.858Z",
+  "sha256": "551cd13fabcead2c7760621617363f743e667cd6c146d0e65b2d679a673628be"
 }

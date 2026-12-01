@@ -7,6 +7,11 @@ Bản phát hành trên repo là **gói đã đóng gói bảo vệ**. Bản ph�
 
 ---
 
+## 1.7.3 — 01/12/2026
+
+- **Kho đề bật mặc định:** mọi câu đã nộp được ghi vào kho máy (tối đa 800 câu); câu lặp chỉ tăng số lượt, không ghi trùng. Bật *Dò kho đề* thì script trả lời ngay từ kho trước khi gọi AI.
+- Ghi rõ trong README cách kho đề công khai hoạt động và cách đóng góp.
+
 ## 1.7.2 — 01/12/2026
 
 - **Không còn bỏ sót bài chưa làm:** hàm nhận diện “bài đã xong” từng khớp cả class `not-done`/`undone`, nên bài `0/2` bị coi như đã hoàn thành và bị nhảy qua.
