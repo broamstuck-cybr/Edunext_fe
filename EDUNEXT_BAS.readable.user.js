@@ -2,7 +2,7 @@
 // @name         EDUNEXT BAS — EDUNEXT_BAS Edition
 // @name:vi      EDUNEXT BAS — Gia sư tự động (EDUNEXT_BAS)
 // @namespace    https://github.com/broamstuck-cybr/Edunext_fe/edunext-bas
-// @version 1.9.5
+// @version 1.9.6
 // @description  [BẢN ĐỌC ĐƯỢC · KHÔNG MÃ HOÁ] Tự động đọc đề, giải bằng API đa mô hình hoặc Assist Gemini, và nộp bài trên EduNext FPT. Nhấn Ctrl+E để ẩn/hiện GUI chạy ngầm.
 // @description:vi  Tự động giải bài EduNext bằng API (Gemini/OpenAI/Claude/OpenRouter/Groq/DeepSeek…) hoặc chuyển đề sang tab Gemini thật. Phím tắt Ctrl+E ẩn/hiện sổ bài.
 // @author       EDUNEXT_BAS
@@ -44,7 +44,7 @@
 // @connect      *
 // @noframes
 // ==/UserScript==
-/* Build: 2026-12-08T14:11:51.457Z · 17 tệp · EDUNEXT BAS */
+/* Build: 2026-12-08T14:25:08.013Z · 17 tệp · EDUNEXT BAS */
 /* ======================== 00_head.js ======================== */
 /* ============================================================================
  * EDUNEXT BAS — Baseline Assist Studio
@@ -81,7 +81,7 @@
   const BAS = Object.freeze({
     NAME: 'EDUNEXT BAS',
     SHORT: 'BAS',
-    VERSION: '1.9.5',
+    VERSION: '1.9.6',
     CODENAME: 'CSP-safe · Phản ứng tức thì · Chuyển bài chính xác',
     STUDIO: 'EDUNEXT_BAS',
     AUTHOR: 'EDUNEXT BAS',
@@ -4277,7 +4277,7 @@
       /* Đề gốc của lượt đang làm: widget có thể thay đề bằng tin "Gợi ý" /
          "Bạn thử lại…" nhưng vẫn là CÙNG một câu phải trả lời. Giữ lại để
          không đứng im và không nhảy bài. */
-      if (EXERCISE_RE.test(content)) {
+      if (EXERCISE_RE.test(content) && !RETRY_RE.test(content)) {
         const ex = String(content).replace(/\s+/g, ' ').trim();
         if (ex !== T.exercise) { T.exercise = ex; T.retryCount = 0; }
         T.exerciseAt = now();
@@ -4345,31 +4345,43 @@
          câu trả lời" cho đề đang dở. Nếu hội thoại chưa có câu trả lời hợp lệ
          thì trả lời lại đề gốc, thay vì coi là "lượt không phải đề" rồi
          đứng im (đúng ca 8/12: nộp rỗng → AI nhắc → script im luôn). */
+      /* Tin "Tôi thấy bạn… chưa nhập nội dung câu trả lời / thử lại" là NHẬN
+         XÉT cho đề đang dở, không phải đề mới — dù nó có khuôn "Trả lời: […]"
+         ở cuối. Trước đây script hỏi Gemini chính lời nhận xét này mãi. */
       let qText = content;
-      if (!EXERCISE_RE.test(content)) {
-        if (T.exercise && RETRY_RE.test(content) && (T.retryCount || 0) < 3) {
-          const fresh = await chatMessages(true);
-          const at = fresh.findIndex((m) => String(m.content || '').replace(/\s+/g, ' ').trim() === T.exercise);
+      let retried = false;
+      if (RETRY_RE.test(content) && !/^\s*Câu hỏi\s*[::]/i.test(content) && (T.retryCount || 0) < 3) {
+        const fresh = await chatMessages(true);
+        let at = T.exercise ? fresh.findIndex((m) => String(m.content || '').replace(/\s+/g, ' ').trim() === T.exercise) : -1;
+        let ex = at >= 0 ? T.exercise : '';
+        if (at < 0) {
+          for (let i = fresh.length - 1; i >= 0; i--) {
+            const c = String(fresh[i].content || '');
+            if (fresh[i].role !== 'assistant') continue;
+            if (EXERCISE_RE.test(c) && !RETRY_RE.test(c)) { at = i; ex = c.replace(/\s+/g, ' ').trim(); break; }
+          }
+        }
+        if (at >= 0 && ex) {
           let hasAnswer = false;
-          if (at >= 0) {
-            for (let i = at + 1; i < fresh.length; i++) {
-              if (fresh[i].role === 'user' && Answer.usable(fresh[i].content)) { hasAnswer = true; break; }
-            }
+          for (let i = at + 1; i < fresh.length; i++) {
+            if (fresh[i].role === 'user' && Answer.usable(fresh[i].content)) { hasAnswer = true; break; }
           }
           if (!hasAnswer) {
+            qText = ex;
+            T.exercise = ex;
             T.retryCount = (T.retryCount || 0) + 1;
             T.chatSeen = id; T.seenAt = now();
             T.note = 'AI nhắc trả lời lại — nộp lại đề đang dở';
-            qText = T.exercise;
-            Log.warn('SOLVE', 'AI nhắc "' + cut(content.replace(/\s+/g, ' '), 60) + '" — trả lời lại đề đang dở');
+            retried = true;
+            Log.warn('SOLVE', 'Tin nhắc trả lời lại — trả lời đề đang dở, không hỏi lại nhận xét');
           }
         }
-        if (qText === content) {
-          T.chatSeen = id; T.seenAt = now();
-          if (chatChip()) { T.note = 'đã bấm chip chuyển phần'; return; }
-          T.note = 'lượt này không phải đề';
-          return;
-        }
+      }
+      if (!retried && !EXERCISE_RE.test(content)) {
+        T.chatSeen = id; T.seenAt = now();
+        if (chatChip()) { T.note = 'đã bấm chip chuyển phần'; return; }
+        T.note = 'lượt này không phải đề';
+        return;
       }
 
       T.busy = true;

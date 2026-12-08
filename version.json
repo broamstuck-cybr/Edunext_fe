@@ -1,9 +1,9 @@
 {
-  "version": "1.9.5",
-  "latest": "1.9.5",
+  "version": "1.9.6",
+  "latest": "1.9.6",
   "url": "https://raw.githubusercontent.com/broamstuck-cybr/Edunext_fe/main/EDUNEXT_BAS.user.js",
-  "notes": "Bản 1.9.5 · không nộp đáp án rỗng, recheck 5s, tự trả lời lại khi AI nhắc, không tự chuyển bài giữa chừng, giữ tab nền chạy liên tục.",
-  "min": "1.9.5",
-  "builtAt": "2026-12-08T14:11:53.104Z",
-  "sha256": "44abde8c4671c26b78162aa498f9321f016006a71577727b25b04f35f67a55d7"
+  "notes": "Bản 1.9.6 · không nộp đáp án rỗng, recheck 5s, tự trả lời lại khi AI nhắc, không tự chuyển bài giữa chừng, giữ tab nền chạy liên tục.",
+  "min": "1.9.6",
+  "builtAt": "2026-12-08T14:25:09.712Z",
+  "sha256": "0be28d5b524a11bed8c5dc20e347acbe6ab1692126cd4c509bec7c9f62476d03"
 }
