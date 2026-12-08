@@ -1,9 +1,9 @@
 {
-  "version": "1.9.1",
-  "latest": "1.9.1",
+  "version": "1.9.5",
+  "latest": "1.9.5",
   "url": "https://raw.githubusercontent.com/broamstuck-cybr/Edunext_fe/main/EDUNEXT_BAS.user.js",
-  "notes": "Bản 1.9.1 · không còn lấy lời khen làm đề, chặn nộp lệch câu, chạy mượt hơn.",
-  "min": "1.9.1",
-  "builtAt": "2026-12-08T09:34:40.306Z",
-  "sha256": "dc4fa6917d55f06eb0afbb0d7850473ce3886d4ed03388e47529696eea8c9498"
+  "notes": "Bản 1.9.5 · không nộp đáp án rỗng, recheck 5s, tự trả lời lại khi AI nhắc, không tự chuyển bài giữa chừng, giữ tab nền chạy liên tục.",
+  "min": "1.9.5",
+  "builtAt": "2026-12-08T14:11:53.104Z",
+  "sha256": "44abde8c4671c26b78162aa498f9321f016006a71577727b25b04f35f67a55d7"
 }

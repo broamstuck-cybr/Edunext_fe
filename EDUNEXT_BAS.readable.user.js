@@ -2,7 +2,7 @@
 // @name         EDUNEXT BAS — EDUNEXT_BAS Edition
 // @name:vi      EDUNEXT BAS — Gia sư tự động (EDUNEXT_BAS)
 // @namespace    https://github.com/broamstuck-cybr/Edunext_fe/edunext-bas
-// @version 1.9.1
+// @version 1.9.5
 // @description  [BẢN ĐỌC ĐƯỢC · KHÔNG MÃ HOÁ] Tự động đọc đề, giải bằng API đa mô hình hoặc Assist Gemini, và nộp bài trên EduNext FPT. Nhấn Ctrl+E để ẩn/hiện GUI chạy ngầm.
 // @description:vi  Tự động giải bài EduNext bằng API (Gemini/OpenAI/Claude/OpenRouter/Groq/DeepSeek…) hoặc chuyển đề sang tab Gemini thật. Phím tắt Ctrl+E ẩn/hiện sổ bài.
 // @author       EDUNEXT_BAS
@@ -44,7 +44,7 @@
 // @connect      *
 // @noframes
 // ==/UserScript==
-/* Build: 2026-12-08T09:34:34.955Z · 17 tệp · EDUNEXT BAS */
+/* Build: 2026-12-08T14:11:51.457Z · 17 tệp · EDUNEXT BAS */
 /* ======================== 00_head.js ======================== */
 /* ============================================================================
  * EDUNEXT BAS — Baseline Assist Studio
@@ -81,7 +81,7 @@
   const BAS = Object.freeze({
     NAME: 'EDUNEXT BAS',
     SHORT: 'BAS',
-    VERSION: '1.9.1',
+    VERSION: '1.9.5',
     CODENAME: 'CSP-safe · Phản ứng tức thì · Chuyển bài chính xác',
     STUDIO: 'EDUNEXT_BAS',
     AUTHOR: 'EDUNEXT BAS',
@@ -1173,7 +1173,9 @@
     /* Token có thể nằm sẵn trong sessionStorage của widget (accessToken). */
     function adoptStoredToken() {
       if (S.token) return true;
-      const keys = ['accessToken', 'access_token', 'token', 'jwt'];
+      /* x-access: tên khoá thật của EduNext (đo 8/12) — thiếu nó thì script
+         không đọc được hội thoại và đứng ở "chờ AI ra đề". */
+      const keys = ['x-access', 'xAccess', 'X-Access', 'accessToken', 'access_token', 'token', 'jwt'];
       const stores = [];
       try { stores.push(window.sessionStorage); } catch (_) {}
       try { stores.push(window.localStorage); } catch (_) {}
@@ -1227,6 +1229,10 @@
               return;
             }
             if (/\/conversations\/[^/]+\/messages/.test(url)) {
+              /* Nhớ hội thoại đang được widget đọc — có bài không lưu key
+                 CONVERSATION_ID trong localStorage nên đây là nguồn dự phòng. */
+              const cm = /\/conversations\/([^/]+)\/messages/.exec(url);
+              if (cm) S.lastConvId = decodeURIComponent(cm[1]);
               const c = res.clone();
               c.json().then((j) => ingestMessages(j)).catch((e) => Log.warn('NET', 'Không đọc được messages: ' + cut(e.message, 60)));
               return;
@@ -1296,6 +1302,7 @@
         subject: String(m.subject_title || ''),
         url: urlKey(url)
       };
+      if (task.convId) S.lastConvId = task.convId;
       const last = S.tasks[S.tasks.length - 1];
       if (last && last.taskId === task.taskId && last.canvas === task.canvas && last.flow === task.flow) return;
       S.tasks.push(task);
@@ -1398,6 +1405,9 @@
     const PRAISE_RE = /^\s*(?:chính xác|đúng rồi|tuyệt vời|rất tốt|quá tốt|giỏi lắm|hoàn hảo|well done|great job|excellent|cảm ơn|bạn (?:đã )?(?:làm|trả lời|hoàn thành|hiểu)|cách (?:lập luận|giải|làm|trình bày)(?: của bạn)?|lời (?:khen|nhận xét)|nhận xét|kết quả (?:của )?bạn|tổng kết|điểm (?:của )?bạn|số câu đúng)/i;
     const PRAISE_STAT_RE = /\b\d{1,3}\s*câu\s*(?:đúng|sai|chính xác)\b|\b\d{1,3}\s*\/\s*\d{1,3}\s*câu\b/i;
     const Q_CUE_RE = /\?|câu hỏi|trả lời\s*:|hãy\s+(?:tính|chứng|giải|tìm|xác|viết|nêu|điền|so sánh|phân tích|lập|cho biết)|(?:tính|tìm|xác định|chứng minh|giải phương trình|viết phương trình|nêu|điền vào|so sánh|phân tích)\b/i;
+    /* Chữ trạng thái của widget ("🤖 Đang phân tích…") từng bị đem đi hỏi
+       Gemini như một đề bài — đo thật 8/12: mỗi lần tốn 20–60 giây vô ích. */
+    const STATUS_RE = /^\s*(?:🤖\s*)?(?:đang\s+(?:phân tích|suy nghĩ|trả lời|xử lý|tải|soạn|chờ)|generating|thinking|loading|typing)\b/i;
 
     function looksFeedback(block, text) {
       const t = String(text || '').trim();
@@ -1435,6 +1445,7 @@
         if (m.role !== 'assistant') continue;
         const block = m.md.question_block;
         const t = norm(textOfBlock(block));
+        if (STATUS_RE.test(t)) continue;
         if (t.length >= 6 && looksFeedback(block, t)) continue;
         if (t.length >= 6 || (block && (block.canvas || block.image))) { qMsg = m; qIdx = i; break; }
       }
@@ -1530,7 +1541,7 @@
           const h = im.naturalHeight || im.height || 0;
           return w >= 120 && h >= 60 && !/avatar|icon|logo|emoji/i.test(im.className + ' ' + im.src);
         }).map((im) => im.currentSrc || im.src).filter(Boolean);
-        if (!imgs.length && looksFeedback(null, txt)) continue;
+        if (!imgs.length && (STATUS_RE.test(txt) || looksFeedback(null, txt))) continue;
         if (txt.length > 24 || imgs.length) {
           return {
             state: 'pending', id: 'dom_' + hash32(txt.slice(0, 120)),
@@ -1543,7 +1554,7 @@
       return null;
     }
 
-    return { resolve, fromDom, imagesIn, stripImageMarkdown, kindOf, optionsOf, textOfBlock, cleanFeedback, sameQuestion, sameContent, looksFeedback };
+    return { resolve, fromDom, imagesIn, stripImageMarkdown, kindOf, optionsOf, textOfBlock, cleanFeedback, sameQuestion, sameContent, looksFeedback, STATUS_RE };
   })();
 
   /* ------------------------------------------------------------------ */
@@ -1788,6 +1799,25 @@
       return { ok: true, verdict: 'ok', text: 'Trả lời: ' + body, body };
     }
 
+    /* Phần thân đáp án: bỏ nhãn "Trả lời/Đáp án/Kết quả" và khoảng trắng.
+       Ca thật 8/12: model nhả đúng một dòng "Trả lời:" (rỗng) → bản cũ vẫn
+       nộp nguyên chuỗi đó, EduNext chấm "bạn mới chỉ nhập một con số". */
+    function body(raw) {
+      return String(raw == null ? '' : raw)
+        .replace(/^\s*(?:trả\s*lời|đáp\s*án|kết\s*quả|answer)\s*[:\-–]\s*/i, '')
+        .replace(/\s+/g, ' ')
+        .trim();
+    }
+
+    /* Đáp án có nội dung thật để nộp? Chặn rỗng, chỉ dấu câu, chỉ nhãn. */
+    function usable(raw) {
+      const b = body(raw);
+      if (!b) return false;
+      if (!/[\p{L}\p{N}]/u.test(b)) return false;
+      if (/^(?:trả lời|đáp án|kết quả|answer)$/i.test(b)) return false;
+      return true;
+    }
+
     /* Đáp án có "hình dạng" hợp lý với kiểu đề không? */
     function shapeOk(body, q) {
       if (!q) return true;
@@ -1800,7 +1830,7 @@
       return true;
     }
 
-    return { classify, normalize, shapeOk, stripNoise, compact, fixChoice };
+    return { classify, normalize, shapeOk, stripNoise, compact, fixChoice, body, usable };
   })();
 
 /* ======================== 30_engine.js ======================== */
@@ -2945,6 +2975,16 @@
       wrong: 0,
       lastAnswerText: '',
       chatSeen: '',
+      /* Recheck 5s: câu đang chờ chấm có thật sự đã có câu trả lời trong
+         hội thoại chưa. Giữ id tin đề + mốc gửi để đối chiếu. */
+      chatMsgId: '',
+      answerAt: 0,
+      recheckAt: 0,
+      slowNoteAt: 0,
+      /* Đề gốc của lượt đang làm + số lần AI nhắc trả lời lại. */
+      exercise: '',
+      exerciseAt: 0,
+      retryCount: 0,
       /* Bấm "Giải lại": lượt kế tiếp phải hỏi AI thật, không lấy lại đáp án
          trong kho đề — đó chính là kiểu "kẹt" người dùng muốn gỡ. */
       forceAsk: false
@@ -2996,10 +3036,26 @@
       const ed = chatEditor();
       if (!ed) return false;
       text = answerText(text);
+      /* Không bao giờ nộp một dòng "Trả lời:" rỗng — đó là lỗi làm EduNext
+         chấm "bạn mới chỉ nhập một con số mà chưa đưa ra câu trả lời". */
+      if (!Answer.usable(text)) {
+        Log.warn('SUBMIT', 'Chặn đáp án rỗng: ' + JSON.stringify(cut(String(text || ''), 60)));
+        return false;
+      }
       try {
         D.setNativeValue(ed, text);
+        /* md-editor là textarea controlled: đôi khi React ghi đè native setter
+           → ô rỗng mà vẫn bấm nộp (đúng ca "Trả lời:" trống trong ảnh). */
+        if (!Answer.usable(String(ed.value || ''))) {
+          try { ed.focus(); document.execCommand('selectAll', false, null); document.execCommand('insertText', false, text); } catch (_) { /* thử cách khác */ }
+          if (!Answer.usable(String(ed.value || ''))) ed.dispatchEvent(new InputEvent('input', { bubbles: true, data: text }));
+        }
       } catch (e) {
         Log.warn('SOLVE', 'Không điền được ô soạn: ' + cut(e.message, 80));
+        return false;
+      }
+      if (!Answer.usable(String(ed.value || ''))) {
+        Log.warn('SUBMIT', 'Ô soạn không nhận được nội dung — không bấm nộp');
         return false;
       }
       let btn = null;
@@ -3045,12 +3101,43 @@
       return id || S.lessonId || '';
     }
 
+    /* Bài đang mở THẬT theo breadcrumb của khung chat ("… / Bài 1 - Mệnh đề").
+       Widget có lúc đánh dấu "Selected" một bài khác nhưng panel vẫn giữ hội
+       thoại cũ — đọc nhầm bài là hỏi sai đề rồi chuyển bài loạn. */
+    function openLessonFromDom() {
+      const host = D.q(SEL.host);
+      if (!host) return '';
+      const txt = String(host.innerText || '');
+      /* Breadcrumb nằm cùng dòng với nút "Text / Math" và ô soạn, nên chỉ
+         lấy số bài ("Bài 1") rồi dò theo số — không so cả chuỗi dễ dính UI. */
+      const hits = [...txt.matchAll(/Bài\s*(\d+)\s*-/g)];
+      const num = hits.length ? hits[hits.length - 1][1] : '';
+      if (!num) return '';
+      const re = new RegExp('Bài\\s*' + num + '\\b');
+      const item = D.qa(SEL.lesson).find((el) => re.test(clean(el.innerText || '')));
+      return item ? lessonIdOf(item) : '';
+    }
+
     function convNow() {
       try {
-        const c = Edu.convId(lessonIdNow());
+        const lid = lessonIdNow();
+        let c = Edu.convId(lid);
+        if (!c) {
+          const alt = openLessonFromDom();
+          if (alt && alt !== lid) {
+            c = Edu.convId(alt);
+            if (c) {
+              S.lessonId = alt;
+              T.lessonKey = 'id:' + alt;
+              return c;
+            }
+          }
+        }
         if (c) return c;
       } catch (_) { /* chưa có module */ }
-      return S.convId || '';
+      /* Dự phòng cuối: hội thoại mà widget VỪA đọc/ghi qua mạng. Nhiều bài
+         không có key localStorage nhưng vẫn có conversation_id trong task. */
+      return S.convId || S.lastConvId || '';
     }
 
     /* Nhịp giờ là 1 giây + đánh thức theo sự kiện: đệm ngắn 400ms để không
@@ -3058,11 +3145,11 @@
        đệm mới. */
     const msgCache = { key: '', at: 0, list: [] };
 
-    async function chatMessages() {
+    async function chatMessages(force) {
       const conv = convNow();
       if (!conv || !S.token) return [];
       const ck = conv + '|' + (S.token || '').length;
-      if (msgCache.key === ck && msgCache.list.length && now() - msgCache.at < 400) return msgCache.list;
+      if (!force && msgCache.key === ck && msgCache.list.length && now() - msgCache.at < 400) return msgCache.list;
       try {
         const h = { Authorization: (S.authScheme || 'Bearer') + ' ' + S.token };
         const r = await fetch(BAS.AI_ORIGIN + '/api/conversations/' + conv + '/messages', { headers: h, credentials: 'include' });
@@ -3078,14 +3165,21 @@
 
     function open() {
       if (D.q(SEL.input)) return true;
+      /* Khung đã mở (có danh sách bài) thì không bấm toggle nữa — bấm lại
+         chính là đóng cái vừa mở. */
+      const host = D.q(SEL.host);
+      if (host && D.visible(host) && D.qa(SEL.lesson).length) return true;
       const t = D.q(SEL.toggle);
       if (!t) return false;
+      /* Bấm có nhịp 4s: mỗi nhịp 1s bấm lại sẽ bật/tắt liên tục. */
+      if (now() - (T.openAt || 0) < 4000) return false;
+      T.openAt = now();
       try { t.click(); } catch (e) { return false; }
       return false;
     }
 
     function clickText(re) {
-      const b = D.qa('button').find((x) => re.test((x.innerText || '').trim()));
+      const b = D.qa('button, a, [role="button"]').find((x) => re.test((x.innerText || '').trim()));
       if (!b) return false;
       try { b.click(); return true; } catch (e) { return false; }
     }
@@ -3254,6 +3348,10 @@
     }
 
     function send(text) {
+      if (!Answer.usable(text)) {
+        Log.warn('SUBMIT', 'Chặn tin rỗng: ' + JSON.stringify(cut(String(text || ''), 60)));
+        return false;
+      }
       if (!setInput(text)) return false;
       const sub = D.qa('button').find((x) => /^Nộp câu trả lời$/i.test((x.innerText || '').trim()));
       const btn = D.q(SEL.send);
@@ -3465,7 +3563,11 @@
       t = t.replace(/^(?:Trả lời|Đáp án|Kết quả|Answer)\s*[::]\s*/i, '').trim();
       t = t.replace(/\n{2,}/g, '\n').trim();
       if (t.length > 600) t = t.slice(0, 600);
-      return 'Trả lời: ' + t;
+      /* Model có lúc chỉ nhả "Trả lời:" → trả rỗng để vòng giải hỏi lại,
+         thay vì nộp một câu trả lời không có nội dung. */
+      const body = Answer.body(t);
+      if (!Answer.usable(body)) return '';
+      return 'Trả lời: ' + body;
     }
 
     function taskKey(t) {
@@ -3698,7 +3800,7 @@
         let bankHit = null;
         if (Settings.data.bank && Settings.data.bank.lookup && text && !T.forceAsk) bankHit = await BankHub.lookup(text);
         T.forceAsk = false;
-        if (bankHit) {
+        if (bankHit && Answer.usable(bankHit.a)) {
           Log.ok('BANK', 'Trúng kho đề (' + Bank.size() + ' câu) — không cần hỏi lại AI');
           if (send(bankHit.a)) {
             T.seen = key; T.seenAt = now();
@@ -3732,6 +3834,13 @@
           return;
         }
         const answer = shapeAnswer(raw);
+        if (!Answer.usable(answer)) {
+          T.retryAt = now() + 6000;
+          T.seen = '';
+          T.note = 'AI trả lời rỗng — hỏi lại';
+          Log.warn('SOLVE', 'Không có nội dung đáp án — không nộp, hỏi lại');
+          return;
+        }
         if (send(answer)) {
           T.seen = key; T.seenAt = now();
           T.rounds += 1;
@@ -3759,6 +3868,13 @@
       T.seen = '';
       T.seenAt = 0;
       T.chatSeen = '';
+      T.chatMsgId = '';
+      T.answerAt = 0;
+      T.recheckAt = 0;
+      T.slowNoteAt = 0;
+      T.exercise = '';
+      T.exerciseAt = 0;
+      T.retryCount = 0;
       T.retryAt = 0;
       T.lastSendAt = 0;
       T.retries = 0;
@@ -3860,6 +3976,9 @@
     /* Đề thật luôn có khuôn trả lời; dùng để không nhầm tin "xong bài" với đề
        (và không nhầm 🚀 = phương án b trong đề với 🚀 = hiệu lệnh chuyển bài). */
     const EXERCISE_RE = /Trả lời\s*:\s*\[|Hãy trả lời theo định dạng|Câu hỏi\s*[::]|Hãy\s+(tính|chứng|giải|tìm|viết|nêu|điền|so sánh)/i;
+    /* AI nhắc "thử lại / chưa trả lời / gợi ý" cho đề đang dở — phải trả lời
+       lại, không được coi là lượt không phải đề rồi đứng im. */
+    const RETRY_RE = /thử lại|trả lời lại|làm lại|chưa (?:đưa ra|nhập|trả lời|có câu trả lời|cung cấp)|chưa đúng|sai rồi|incorrect|không đúng|gợi ý|hãy (?:nhập|thực hiện|trả lời|viết|tính)/i;
 
     /* ---- ĐỌC Ý CỦA BOT -------------------------------------------------
        Widget đổi lời liên tục: có khi "Em đã sẵn sàng chưa? 🚀", có khi
@@ -3876,7 +3995,9 @@
     };
     const READY_RE = /(?:em|bạn|mình|chúng ta)?\s*(?:đã\s*)?sẵn\s*sàng\s*(?:chưa|để|bắt đầu|học|không|nào|nhé|\?)?|bạn\s+(?:đã\s+)?sẵn\s+sàng|chúng\s+ta\s+(?:bắt\s+đầu|bắt\s+tay)|vào\s+(?:bài|học)\s+(?:thôi|nào)|bắt\s+đầu\s+(?:học|bài|buổi)\s*(?:thôi|nào|nhé|chưa)?|bạn\s+muốn\s+(?:bắt\s+đầu|tiếp\s+tục|học\s+tiếp|làm\s+tiếp)|mình\s+(?:bắt\s+đầu|tiếp\s+tục)\s+nhé/i;
     const NEXT_RE = /(?:học|sang|chuyển|đi)\s+(?:sang\s+)?bài\s+(?:tiếp|kế|mới|sau)|bài\s+(?:tiếp\s+theo|kế\s+tiếp|mới)|tiếp\s+tục\s+sang\s+(?:phần|bài)\s+sau|next\s+lesson/i;
-    const DONE_RE = /hoàn thành|kết thúc|xong bài|chúc mừng|điểm (?:buổi|bài|của bạn)|tổng kết/i;
+    /* Chỉ coi là XONG BÀI khi nói rõ bài/buổi — "bạn đã hoàn thành câu này"
+       hay "chúc mừng" giữa bài không được làm script nhảy bài. */
+    const DONE_RE = /hoàn thành (?:bài|buổi|toàn bộ)|kết thúc (?:bài|buổi)|xong bài|điểm (?:buổi|bài|của bạn)|tổng kết (?:bài|buổi)/i;
     const RIGHT_RE = /(?:chính xác|đúng rồi|đáp án đúng|trả lời đúng|well done|correct)/i;
     const WRONG_RE = /(?:chưa (?:đúng|chính xác)|sai rồi|incorrect|không đúng|wrong)/i;
 
@@ -3963,7 +4084,10 @@
         }
         if (!D.qa(SEL.lesson).length) { T.note = 'chờ danh sách bài'; return false; }
       }
-      if (selectedLesson()) return true;
+      const sel = selectedLesson();
+      /* Bài đang chọn đã đủ cấu trúc (5/5) là bài đã xong: chọn bài kế, đừng
+         đứng lại ở bài cũ không còn hội thoại để làm. */
+      if (sel && !lessonFull(sel)) return true;
       const items = D.qa(SEL.lesson);
       /* Bỏ qua bài đã đủ cấu trúc (2/2, 3/3, 4/4) — đó là bài đã xong. */
       const target = items.find((x) => !lessonFull(x)) || items[0];
@@ -4006,6 +4130,13 @@
       const title = cut(clean(cur.innerText || ''), 55);
       T.lessonKey = key;
       T.chatSeen = '';
+      T.chatMsgId = '';
+      T.answerAt = 0;
+      T.recheckAt = 0;
+      T.slowNoteAt = 0;
+      T.exercise = '';
+      T.exerciseAt = 0;
+      T.retryCount = 0;
       T.seen = '';
       T.seenAt = 0;
       T.seenChat = '';
@@ -4034,6 +4165,35 @@
       if (!(await ensureLessonChat())) return;
       syncLesson();
 
+      /* Bài mới mở nhưng widget CHƯA có hội thoại: nó đang chờ bấm "Sẵn sàng"
+         (chip gợi ý) để bắt đầu. Trước đây script đứng "chờ AI ra đề" mãi vì
+         chỉ đi tìm nút "Bắt đầu học". */
+      if (!convNow() && now() - (T.gateAt || 0) > 6000) {
+        const pool = D.qa('#chat-popup button, #chat-widget-container button, .exercise-intent-column__item')
+          .filter((el) => D.visible(el) && /^(?:sẵn sàng|bắt đầu học|bắt đầu|học bài tiếp theo|tiếp tục)(?:\s|$)/i.test((el.innerText || '').trim()));
+        /* Ưu tiên "Sẵn sàng"/"Tiếp tục": hội thoại đang chờ chuyển phần,
+           không phải mở bài mới. "Bắt đầu học" là lựa chọn cuối. */
+        const rank = (el) => (/^(?:sẵn sàng|tiếp tục|học bài tiếp theo)/i.test((el.innerText || '').trim()) ? 0 : 1);
+        const gate = pool.sort((a, b) => rank(a) - rank(b))[0];
+        if (gate) {
+          T.gateAt = now();
+          const label = cut((gate.innerText || '').trim(), 24);
+          T.note = 'bấm "' + label + '" để mở hội thoại';
+          Log.ok('SOLVE', 'Chưa có hội thoại — bấm "' + label + '"');
+          D.fullClick(gate);
+          await sleep(350);
+          try {
+            const ed = chatEditor();
+            if (ed && String(ed.value || '').trim()) {
+              const b = chatAnswerChip();
+              if (b) b.click();
+            }
+          } catch (_) { /* widget khác — để nhịp sau */ }
+          await sleep(700);
+          return;
+        }
+      }
+
       /* 1. Bảng điểm = bài xong thật (tiêu chí người dùng đặt ra). */
       const sum = chatSummary();
       if (sum && !T.lessonDone) {
@@ -4056,6 +4216,54 @@
       if (id === T.chatSeen) {
         /* Đã xử lý lượt này nhưng vẫn còn chip hành động → bấm cho khỏi kẹt. */
         if (now() - (T.seenAt || 0) > 2000 && chatChip()) { await sleep(250); return; }
+        /* RECHECK 5 GIÂY — đúng ca "AI đã ra đề, script đã nộp mà trang vẫn
+           đứng": nút bị nuốt, mất mạng, hoặc tin nộp vào với thân rỗng
+           ("Trả lời:"). Đọc lại hội thoại thật; chưa có câu trả lời hợp lệ
+           thì gửi lại đáp án đã giải, không bắt AI trả lời lại. */
+        if (T.pending && now() - (T.recheckAt || 0) >= 5000) {
+          T.recheckAt = now();
+          const fresh = await chatMessages(true);
+          if (!fresh.length) { T.note = 'recheck: chưa đọc được hội thoại'; return; }
+          const at = fresh.findIndex((m) => String(m.id || '') === String(T.chatMsgId || ''));
+          if (at < 0) {
+            T.chatSeen = '';
+            T.note = 'recheck: lượt đã đổi — đọc lại';
+            return;
+          }
+          let replied = '';
+          for (let i = at + 1; i < fresh.length; i++) {
+            if (fresh[i].role === 'user' && Answer.usable(fresh[i].content)) { replied = String(fresh[i].content); break; }
+          }
+          if (!replied) {
+            Log.warn('SOLVE', 'Recheck 5s: đề chưa có câu trả lời hợp lệ — gửi lại');
+            T.chatSeen = '';
+            T.answerAt = 0;
+            if (Answer.usable(T.lastAnswerText)) {
+              T.busy = true;
+              try {
+                if (await chatSend(T.lastAnswerText)) {
+                  T.chatSeen = id;
+                  T.answerAt = now();
+                  T.lastSendAt = now();
+                  T.recheckAt = 0;
+                  T.pending = { q: T.pending.q, a: T.lastAnswerText, meta: T.pending.meta };
+                  T.note = 'đã gửi lại đáp án (recheck 5s)';
+                  Log.ok('SOLVE', 'Recheck 5s: đã gửi lại đáp án');
+                  return;
+                }
+              } finally {
+                T.busy = false;
+              }
+            }
+            T.retryAt = now() + 3000;
+            T.note = 'recheck: chưa có đáp án — hỏi lại';
+            return;
+          }
+          if (T.answerAt && now() - T.answerAt > 45000 && now() - (T.slowNoteAt || 0) > 60000) {
+            T.slowNoteAt = now();
+            Log.warn('SOLVE', 'Recheck 5s: câu trả lời đã có nhưng 45s chưa được chấm — vẫn chờ, không nộp lại');
+          }
+        }
         T.note = 'chờ AI chấm';
         return;
       }
@@ -4065,6 +4273,15 @@
       if (now() < T.retryAt) return;
 
       const content = String(last.content || '');
+
+      /* Đề gốc của lượt đang làm: widget có thể thay đề bằng tin "Gợi ý" /
+         "Bạn thử lại…" nhưng vẫn là CÙNG một câu phải trả lời. Giữ lại để
+         không đứng im và không nhảy bài. */
+      if (EXERCISE_RE.test(content)) {
+        const ex = String(content).replace(/\s+/g, ' ').trim();
+        if (ex !== T.exercise) { T.exercise = ex; T.retryCount = 0; }
+        T.exerciseAt = now();
+      }
 
       /* 0. Chấm xong câu vừa nộp: đúng thì ghi kho, sai thì bỏ.
          Chỉ đáp án được Edunext xác nhận đúng mới vào kho đề. */
@@ -4114,7 +4331,8 @@
         return;
       }
 
-      if (/hoàn thành|kết thúc bài|bạn đã hoàn thành|chúc mừng/i.test(content) && !EXERCISE_RE.test(content)) {
+      if (/(?:đã )?hoàn thành (?:bài|buổi|toàn bộ)|kết thúc (?:bài|buổi)|bài học (?:đã )?kết thúc/i.test(content) &&
+        !EXERCISE_RE.test(content) && !/câu này|phần này|bước này/i.test(content)) {
         T.chatSeen = id; T.seenAt = now();
         T.lessonDone = true;
         if (Quota.count(T.lessonKey || S.lessonId)) T.done += 1;
@@ -4123,30 +4341,54 @@
         Quota.enforce();
         return;
       }
+      /* Tin không phải đề có thể là lời nhắc "trả lời lại / gợi ý / chưa có
+         câu trả lời" cho đề đang dở. Nếu hội thoại chưa có câu trả lời hợp lệ
+         thì trả lời lại đề gốc, thay vì coi là "lượt không phải đề" rồi
+         đứng im (đúng ca 8/12: nộp rỗng → AI nhắc → script im luôn). */
+      let qText = content;
       if (!EXERCISE_RE.test(content)) {
-        /* Lượt chuyển phần / nhắc nhở: có chip thì bấm, không thì thôi. */
-        T.chatSeen = id; T.seenAt = now();
-        if (chatChip()) { T.note = 'đã bấm chip chuyển phần'; return; }
-        T.note = 'lượt này không phải đề';
-        return;
+        if (T.exercise && RETRY_RE.test(content) && (T.retryCount || 0) < 3) {
+          const fresh = await chatMessages(true);
+          const at = fresh.findIndex((m) => String(m.content || '').replace(/\s+/g, ' ').trim() === T.exercise);
+          let hasAnswer = false;
+          if (at >= 0) {
+            for (let i = at + 1; i < fresh.length; i++) {
+              if (fresh[i].role === 'user' && Answer.usable(fresh[i].content)) { hasAnswer = true; break; }
+            }
+          }
+          if (!hasAnswer) {
+            T.retryCount = (T.retryCount || 0) + 1;
+            T.chatSeen = id; T.seenAt = now();
+            T.note = 'AI nhắc trả lời lại — nộp lại đề đang dở';
+            qText = T.exercise;
+            Log.warn('SOLVE', 'AI nhắc "' + cut(content.replace(/\s+/g, ' '), 60) + '" — trả lời lại đề đang dở');
+          }
+        }
+        if (qText === content) {
+          T.chatSeen = id; T.seenAt = now();
+          if (chatChip()) { T.note = 'đã bấm chip chuyển phần'; return; }
+          T.note = 'lượt này không phải đề';
+          return;
+        }
       }
 
       T.busy = true;
       try {
         T.note = 'đang lấy đề';
-        Log.info('SOLVE', 'Đề mới: ' + cut(content.replace(/\s+/g, ' '), 110));
+        Log.info('SOLVE', 'Đề mới: ' + cut(qText.replace(/\s+/g, ' '), 110));
 
         let answer = '';
-        const hit = Settings.data.bank && Settings.data.bank.lookup && !T.forceAsk ? await BankHub.lookup(content) : null;
+        T.chatMsgId = String(last.id || '');
+        const hit = Settings.data.bank && Settings.data.bank.lookup && !T.forceAsk ? await BankHub.lookup(qText) : null;
         T.forceAsk = false;
-        if (hit) {
+        if (hit && Answer.usable(hit.a)) {
           answer = hit.a;
           Log.ok('BANK', 'Trúng kho đề (' + Bank.size() + ' câu)');
         } else {
-          const imgs = Assist.canImages() ? await imagesFromText(content) : [];
+          const imgs = Assist.canImages() ? await imagesFromText(qText) : [];
           if (imgs.length) Log.info('ASSIST', 'Đề có ' + imgs.length + ' ảnh — gửi kèm');
           const r = await Assist.ask(
-            { text: imgs.length ? content : stripImages(content), images: imgs, kind: 'short', feedback: T.feedback || '' },
+            { text: imgs.length ? qText : stripImages(qText), images: imgs, kind: 'short', feedback: T.feedback || content },
             { images: imgs, subject: S.subject || '', timeoutMs: 180000 }
           );
           if (!r || !r.ok) {
@@ -4158,13 +4400,25 @@
           answer = shapeAnswer(r.text);
         }
 
+        /* Model trả rỗng/chỉ có nhãn → KHÔNG nộp. Hỏi lại sau 6s; giữ
+           nguyên đề để không trôi lượt. */
+        if (!Answer.usable(answer)) {
+          T.retryAt = now() + 6000;
+          T.note = 'AI trả lời rỗng — hỏi lại';
+          Log.warn('SOLVE', 'Không có nội dung đáp án — không nộp, hỏi lại');
+          return;
+        }
+
         if (await chatSend(answer)) {
           T.chatSeen = id;
           T.rounds += 1;
           T.lastSendAt = now();
+          T.lastAnswerText = answer;
+          T.answerAt = now();
+          T.recheckAt = 0;
           S.stats.solved += 1;
           T.note = 'đã nộp đáp án #' + T.rounds;
-          T.pending = { q: content, a: answer, meta: { subject: S.subject || '', flow: 'chat' } };
+          T.pending = { q: qText, a: answer, meta: { subject: S.subject || '', flow: 'chat' } };
         } else {
           T.retryAt = now() + 15000;
           T.note = 'không nộp được — thử lại';
@@ -5112,6 +5366,11 @@
       sending = true;
       try {
         const o = opts || {};
+        /* Không bao giờ nộp một tin rỗng/chỉ có nhãn "Trả lời:". */
+        if (o.submit && !Answer.usable(text)) {
+          Log.warn('SUBMIT', 'Chặn nộp đáp án rỗng: ' + JSON.stringify(cut(String(text || ''), 60)));
+          return false;
+        }
         await pace(opts);
         /* Cổng kiểm tra chạy SAU thời gian giữ nhịp: đề có thể đã đổi trong lúc chờ. */
         if (typeof o.guard === 'function') {
@@ -6300,16 +6559,16 @@
                 stallNotedAt = now();
                 Log.warn('LESSON', '20s chưa ra đề mới — vẫn giữ bài này, không tự chuyển');
               }
-              /* Quá 2 phút không có đề: bỏ bài này để chạy tiếp, thay vì dừng
-                 cả phiên (đúng ca "bài không có câu hỏi"). */
-              if (now() - stuckSince > 120000) {
-                await skipLesson('2 phút không ra đề mới');
-              }
+              /* KHÔNG đổi bài khi đang làm dở: 2 phút không ra đề có thể chỉ
+                 là trang đang chờ chấm/chờ mạng. Đổi bài lúc này là mất tiến
+                 độ người dùng vừa làm (đúng ca "đang làm thì nhảy bài"). */
               return;
             }
-            if (stuckSince && now() - stuckSince > 12000 && nudgeFor !== stuckMsgId) {
+            if (stuckSince && now() - stuckSince > 12000 && nudgeFor !== stuckMsgId && !Edu.convId(S.lessonId)) {
+              /* Chỉ bấm "Bắt đầu học" khi CHƯA có hội thoại. Có hội thoại rồi
+                 mà bấm lại là mở lại bài, mất đề đang dở. */
               nudgeFor = stuckMsgId;
-              Log.warn('LESSON', 'Đứng im 12s — thử bấm "Bắt đầu học"');
+              Log.warn('LESSON', 'Đứng im 12s, chưa có hội thoại — thử bấm "Bắt đầu học"');
               await Widget.clickStart();
               return;
             }
@@ -6498,12 +6757,17 @@
       if (S.running) stop('người dùng bấm'); else start();
     }
 
+    let lastForceAt = 0;
     function nextNow() {
       if (!S.running) return;
+      /* Nhịp nền gọi hàm này vài giây một lần; không ghi log mỗi lần và không
+         dồn tick chồng nhau. */
+      const t = now();
+      if (t - lastForceAt < 900) return;
+      lastForceAt = t;
       pauseUntil = 0;
       lastTickAt = 0;
       readySentFor = '';
-      Log.ui('SYS', 'Ép chạy lại ngay');
       tick().catch((e) => Log.error('SYS', 'force: ' + cut(e.message, 80)));
     }
 
@@ -11373,15 +11637,40 @@
 
   /* --------------------- GIỮ NHỊP KHI Ở TAB KHÁC ---------------------
      Chrome bóp setInterval của tab bị che: 1s → 1 phút ("intensive throttling"),
-     nên câu hỏi mới hiện mà tick không chạy → đứng. Ba lớp chống:
-     1) dao động siêu nhỏ giữ tab được xem là đang phát tiếng (không bị bóp);
-     2) worker đếm nhịp riêng (không bị bóp như timer trang);
-     3) watchdog: quá 20s không thấy nhịp thì gọi tick ngay. */
+     nên câu hỏi mới hiện mà tick không chạy → đứng. Bốn lớp chống:
+     1) âm thanh THẬT: Chrome chỉ miễn throttling khi tab có icon loa — stream
+        câm tuyệt đối (gain 0.001) KHÔNG được tính, nên phải có mẫu âm thanh
+        thật ở mức rất nhỏ, tần số thấp gần như không nghe thấy;
+     2) worker đếm nhịp riêng (ít bị bóp hơn timer trang);
+     3) che `document.hidden` với CHÍNH TRANG EduNext — tiến độ 100% → 70%
+        khi chuyển tab thường do trang tự hạ khi thấy tab ẩn;
+     4) watchdog: quá 6s không thấy nhịp thì gọi tick ngay. */
   const KeepAlive = (() => {
     let ac = null;
     let started = false;
     let lastBeat = 0;
     let worker = null;
+    /* Đọc trạng thái ẩn THẬT của trình duyệt, không bị ảnh hưởng bởi lớp che
+       bên dưới (nếu không sẽ không bao giờ biết mình đang ở tab nền). */
+    let hiddenGet = null;
+    try {
+      const d = Object.getOwnPropertyDescriptor(Document.prototype, 'hidden');
+      hiddenGet = (d && d.get) || null;
+    } catch (_) { hiddenGet = null; }
+    function realHidden() {
+      try { return hiddenGet ? !!hiddenGet.call(document) : !!document.hidden; } catch (_) { return false; }
+    }
+
+    /* EduNext hạ tiến độ khi thấy tab bị ẩn → trả lời "đang hiển thị" cho
+       riêng trang. Trình duyệt vẫn biết tab ẩn nên nhịp vẫn phải giữ bằng
+       audio + worker ở trên. */
+    function coverVisibility() {
+      try {
+        Object.defineProperty(document, 'hidden', { configurable: true, get: () => false });
+        Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'visible' });
+        if (typeof document.hasFocus === 'function') document.hasFocus = () => true;
+      } catch (_) { /* trình duyệt chặn — bỏ qua */ }
+    }
 
     function audio() {
       try {
@@ -11391,7 +11680,9 @@
           ac = new C();
           const osc = ac.createOscillator();
           const gain = ac.createGain();
-          gain.gain.value = 0.001; /* nghe như im lặng nhưng đủ để tab được coi là đang phát */
+          /* 0.02 ở 40 Hz: có mẫu âm thanh thật (Chrome mới tính là đang phát)
+             nhưng gần như không nghe thấy. 0.001 bị coi là im lặng. */
+          gain.gain.value = 0.02;
           osc.frequency.value = 40;
           osc.connect(gain);
           gain.connect(ac.destination);
@@ -11401,18 +11692,25 @@
       } catch (_) { /* trình duyệt chặn audio — vẫn còn worker + watchdog */ }
     }
 
+    let lastBeatLog = 0;
     function beat(why) {
       lastBeat = now();
       audio();
       try { Runner.nextNow(); } catch (_) {}
       try { Tutor.tick(); } catch (_) {}
-      if (why) Log.info('SYS', 'Nhịp nền: ' + why);
+      /* Nhịp nền chạy vài giây một lần — ghi log mỗi lần sẽ nhấn chìm log
+         thật. Chỉ ghi tối đa 1 dòng/phút. */
+      if (why && now() - lastBeatLog > 60000) {
+        lastBeatLog = now();
+        Log.info('SYS', 'Nhịp nền: ' + why);
+      }
     }
 
     function start() {
       if (started) return;
       try { if (Settings.data.auto && Settings.data.auto.keepAlive === false) return; } catch (_) {}
       started = true;
+      coverVisibility();
       audio();
       const arm = () => { audio(); document.removeEventListener('pointerdown', arm, true); document.removeEventListener('keydown', arm, true); };
       document.addEventListener('pointerdown', arm, true);
@@ -11423,20 +11721,26 @@
         worker = new Worker(url);
         worker.onmessage = () => {
           if (!S.running) return;
-          if (document.hidden && now() - lastBeat > 1500) beat('worker');
+          if (realHidden() && now() - lastBeat > 1500) beat('worker');
         };
       } catch (_) { worker = null; }
       document.addEventListener('visibilitychange', () => {
-        if (document.hidden) return;
+        if (realHidden()) return;
         audio();
         if (S.running) beat('quay lại tab');
       });
+      /* Nhịp dự phòng 5s: đúng yêu cầu "5 giây kiểm tra một lần" — tab nền
+         vẫn được đánh thức kể cả khi worker bị trình duyệt bóp. */
       setInterval(() => {
-        if (S.running && now() - lastBeat > 20000) beat('watchdog');
-      }, 15000);
+        if (realHidden()) audio();
+        if (S.running && now() - lastBeat > 6000) beat('watchdog');
+      }, 5000);
     }
 
-    return { start, beat, state: () => ({ on: started, audio: ac ? ac.state : 'none', worker: !!worker, last: lastBeat }) };
+    return {
+      start, beat,
+      state: () => ({ on: started, audio: ac ? ac.state : 'none', worker: !!worker, hidden: realHidden(), last: lastBeat })
+    };
   })();
 
   /* ------------------------- NHÁNH EDUNEXT ------------------------- */
@@ -11545,9 +11849,13 @@
       if (!IS_EDUNEXT || S.running) return;
       if (!Tutor.mode()) return;
       /* Khung soạn có thể chưa dựng xong (máy chậm, layout khác): có nút gửi
-         hoặc chip hành động là đủ coi như đã vào bài. */
+         hoặc chip hành động là đủ coi như đã vào bài. Có bong bóng chat
+         nhưng CHƯA mở cũng phải tự chạy — trước đây script đứng im vì chờ
+         textarea, trong khi textarea chỉ có sau khi mở khung + chọn bài. */
       if (!D.q('textarea.w-md-editor-text-input') &&
-        !D.q('#chat-widget-container .w-send-btn, .exercise-intent-column__item')) return;
+        !D.q('#chat-widget-container .w-send-btn, .exercise-intent-column__item') &&
+        !D.q('#chat-widget-container') &&
+        !D.q('[data-chat-widget-toggle="true"]')) return;
       if (now() - autoAt < 20000) return;
       autoAt = now();
       Log.ok('SYS', 'Thấy khung gia sư AI — tự bắt đầu giải');
