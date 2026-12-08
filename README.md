@@ -1,6 +1,6 @@
 # EDUNEXT BAS
 
-![version](https://img.shields.io/badge/version-1.7.5-informational)
+![version](https://img.shields.io/badge/version-1.8.0-informational)
 ![license](https://img.shields.io/badge/license-proprietary-lightgrey)
 ![platform](https://img.shields.io/badge/platform-Tampermonkey-black)
 
@@ -94,6 +94,8 @@ Bản console dùng khi không cài được userscript: `F12` → **Console** �
 
 Bảng điều khiển có ba dạng hiển thị (bảng đầy đủ, thanh trạng thái, thanh trạng thái kèm console), đổi trong mục Giao diện. Toàn bộ thông báo đi vào console nội bộ, không bật toast đè lên trang.
 
+Từ 1.8.0 script phản ứng theo sự kiện: AI vừa nhả tin mới hoặc chip hành động vừa hiện là vòng giải chạy ngay (gộp trong 250ms, nhịp dự phòng 1 giây) thay vì chờ nhịp 5 giây. Lời mời “sẵn sàng”, câu mời sang bài kế và bảng điểm được phân loại theo cả câu chữ lẫn emoji, nên câu hỏi ra là có nước đi ngay.
+
 ## Cấu hình
 
 Key dán vào ô trong bảng điều khiển, lưu trong storage của trình duyệt và chỉ gửi tới nhà cung cấp tương ứng. Đã hỗ trợ: Gemini, OpenAI, Anthropic, OpenRouter, Groq, DeepSeek, xAI, Mistral, Together, Cerebras, Fireworks.
@@ -105,6 +107,7 @@ Hạn mức tính theo tài khoản nhà cung cấp, không theo số key. Nhi�
 | Tệp | Nội dung |
 | --- | --- |
 | `EDUNEXT_BAS.user.js` | Bản userscript, cài qua Tampermonkey |
+| `EDUNEXT_BAS.readable.user.js` | **Bản không mã hoá, đọc được code** (cùng tính năng, tên thương hiệu đã gỡ) — để đọc/sửa, không cần thiết để dùng |
 | `version.json` | Phiên bản mới nhất để script tự cập nhật |
 | `SHA256SUMS.txt` | Mã SHA-256 của các tệp phát hành |
 | `build/EDUNEXT_BAS.console.js` | Bản chạy trong DevTools Console |

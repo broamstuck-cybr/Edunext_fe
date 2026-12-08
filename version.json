@@ -1,9 +1,9 @@
 {
-  "version": "1.7.5",
-  "latest": "1.7.5",
+  "version": "1.8.0",
+  "latest": "1.8.0",
   "url": "https://raw.githubusercontent.com/broamstuck-cybr/Edunext_fe/main/EDUNEXT_BAS.user.js",
-  "notes": "Bản 1.7.5 · trả lời lời mời sẵn sàng có mũi tên, bám bài mới khi widget tự chuyển bài, sổ bài gọn hơn, cảnh báo thiếu key ngay trên viên thuốc.",
-  "min": "1.7.5",
-  "builtAt": "2026-12-08T03:46:06.448Z",
-  "sha256": "984d6fa2493dc36a684d18e72a025078019da75d5633dadf41630d3751df26bb"
+  "notes": "Bản 1.8.0 · phản ứng theo sự kiện (≤1 giây), đọc ý bot theo chữ + emoji, chuyển bài theo thứ tự gốc, kho đề chỉ nhận câu chấm đúng, kèm bản không mã hoá để đọc.",
+  "min": "1.8.0",
+  "builtAt": "2026-12-08T04:00:33.285Z",
+  "sha256": "c71cf04256eb40815e0c29b98f40f0ec30ade000c8a144ce302adc47cab199c5"
 }

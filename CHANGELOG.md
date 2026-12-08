@@ -7,6 +7,14 @@ Bản phát hành trên repo là **gói đã đóng gói bảo vệ**. Bản ph�
 
 ---
 
+## 1.8.0 — 08/12/2026
+
+- **Phản ứng theo sự kiện:** theo dõi DOM khung chat, AI vừa nhả tin hay chip vừa hiện là vòng giải chạy ngay (gộp trong 250ms); nhịp dự phòng 1 giây. Bỏ các khoảng ngủ 600–1500ms sau mỗi lượt gửi: điền → bấm gửi trong ~0,3 giây.
+- **Đọc ý bot:** một bảng dấu hiệu (câu chữ + emoji 🚀 ✅ ❌ 🎉 + dấu hỏi) phân loại đề / lời mời sẵn sàng / mời sang bài kế / bảng điểm / chấm đúng-sai. “Chưa đúng rồi” được xử lý là SAI (trước đây khớp cả mẫu đúng), nên đáp án sai không lọt vào kho đề.
+- **Chuyển bài chính xác:** chụp thứ tự bài theo id ngay khi danh sách hiện ra; chuyển bài đi theo thứ tự gốc và bỏ qua bài đã xong, không còn nhảy 1 → 3 khi widget đẩy bài vừa nộp xuống cuối danh sách. Xác nhận đúng bài đích được chọn trong 2 giây, bấm lại một lần nếu chưa.
+- **Không nhầm đề với bảng điểm:** chỉ nhận “x/100” khi đi kèm chữ “điểm / kết quả / tổng kết / hoàn thành”.
+- **Bản không mã hoá để đọc code:** thêm `EDUNEXT_BAS.readable.user.js` — cùng tính năng, cùng bản dựng từ `src/`, không mã hoá, tên thương hiệu đã gỡ.
+
 ## 1.7.5 — 08/12/2026
 
 - **Trả lời lời mời “sẵn sàng” có mũi tên:** chip hành động dạng `Sẵn sàng →`, `Học bài tiếp theo ➜` hoặc chỉ một mũi tên trơn giờ được nhận đúng; trước đây chip kèm mũi tên không khớp nên widget chờ bấm và script đứng im.
