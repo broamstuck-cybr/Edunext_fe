@@ -1,6 +1,6 @@
 # EDUNEXT BAS
 
-![version](https://img.shields.io/badge/version-1.7.4-informational)
+![version](https://img.shields.io/badge/version-1.7.5-informational)
 ![license](https://img.shields.io/badge/license-proprietary-lightgrey)
 ![platform](https://img.shields.io/badge/platform-Tampermonkey-black)
 
@@ -134,6 +134,10 @@ Từ 1.7.0 bản phát hành **chạy mã trực tiếp, không dùng `eval`**. 
 **Bảng đỏ “trình quản lý userscript chặn eval”.** Bản cũ (≤ 1.6.4) mã hoá bằng `eval` nên bị CSP của EduNext chặn trên Chrome. Cài lại bản 1.7.0 trở lên.
 
 **Cài rồi mà không thấy bảng điều khiển.** Chrome 138+ và Brave mới mặc định tắt quyền chạy userscript cho từng extension. Mở `chrome://extensions` → Tampermonkey → bật **Allow User Scripts** (Cho phép user script), rồi tải lại trang EduNext.
+
+**Viên thuốc báo "Thiếu API key" hoặc "Tab Gemini chưa nối".** Script đã chạy nhưng chưa có đường gọi model trên máy đó — cấu hình không đồng bộ giữa các thiết bị. Chạm vào viên thuốc, dán key ở mục *Giải bằng gì?* (hoặc bật *Tab Gemini*), rồi bấm **Bắt đầu**.
+
+**Máy khác không thấy viên thuốc dù Tampermonkey báo đang chạy.** Kiểm tra trang có đúng tên miền `*.edunext.fpt.edu.vn` không; trên điện thoại không có `Ctrl + E` nên mở sổ bằng cách chạm viên thuốc ở giữa mép trên màn hình.
 
 **Có nhiều bản EDUNEXT BAS cùng cài.** Mỗi bản đều nộp bài, dễ nộp trùng. Trong Tampermonkey chỉ giữ **một** bản mới nhất (`Ctrl + E` → kiểm tra số phiên bản ở console).
 

@@ -7,6 +7,15 @@ Bản phát hành trên repo là **gói đã đóng gói bảo vệ**. Bản ph�
 
 ---
 
+## 1.7.5 — 08/12/2026
+
+- **Trả lời lời mời “sẵn sàng” có mũi tên:** chip hành động dạng `Sẵn sàng →`, `Học bài tiếp theo ➜` hoặc chỉ một mũi tên trơn giờ được nhận đúng; trước đây chip kèm mũi tên không khớp nên widget chờ bấm và script đứng im.
+- **Bám bài mới khi widget tự chuyển bài:** mỗi bài thường hỏi “sẵn sàng” hai lần, lần thứ hai widget tự mở bài kế. Script theo đúng bài đang mở, đổi hội thoại theo bài và xoá trạng thái bài cũ thay vì đọc lại tin của bài trước.
+- **Nhịp nhanh hơn:** vòng hội thoại 3 giây (trước 5 giây), chip và lượt gửi được xử lý sớm hơn; lượt gọi model treo quá 3,5 phút tự mở khoá thay vì giữ khoá mãi.
+- **Sổ bài gọn hơn:** rộng 430px, cao theo nội dung, khối Liên lạc thu gọn khi chưa nối relay, viên thuốc mở rộng 360px.
+- **Nói rõ vì sao đứng yên:** viên thuốc và ô trạng thái hiện “Thiếu API key” / “Tab Gemini chưa nối” thay vì chỉ “Chưa chạy”.
+- **Phủ thêm tên miền:** `@match` thêm `https://*.fpt.edu.vn/*` (vẫn chỉ chạy trên `*.edunext.fpt.edu.vn`), và tự bắt đầu khi đã có nút gửi/chip hành động dù khung soạn chưa dựng xong.
+
 ## 1.7.4 — 01/12/2026
 
 - **Kho đề chỉ nhận đáp án đúng:** đáp án được giữ ở trạng thái chờ chấm; Edunext chấm “Chính xác” mới ghi vào kho, câu bị chấm sai bị bỏ. Không còn đáp án sai nằm trong kho.
