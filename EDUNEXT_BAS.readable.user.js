@@ -2,7 +2,7 @@
 // @name         EDUNEXT BAS — EDUNEXT_BAS Edition
 // @name:vi      EDUNEXT BAS — Gia sư tự động (EDUNEXT_BAS)
 // @namespace    https://github.com/broamstuck-cybr/Edunext_fe/edunext-bas
-// @version 1.8.0
+// @version 1.8.1
 // @description  [BẢN ĐỌC ĐƯỢC · KHÔNG MÃ HOÁ] Tự động đọc đề, giải bằng API đa mô hình hoặc Assist Gemini, và nộp bài trên EduNext FPT. Nhấn Ctrl+E để ẩn/hiện GUI chạy ngầm.
 // @description:vi  Tự động giải bài EduNext bằng API (Gemini/OpenAI/Claude/OpenRouter/Groq/DeepSeek…) hoặc chuyển đề sang tab Gemini thật. Phím tắt Ctrl+E ẩn/hiện sổ bài.
 // @author       EDUNEXT_BAS
@@ -44,7 +44,7 @@
 // @connect      *
 // @noframes
 // ==/UserScript==
-/* Build: 2026-12-08T04:00:26.334Z · 17 tệp · EDUNEXT BAS */
+/* Build: 2026-12-08T04:08:49.769Z · 17 tệp · EDUNEXT BAS */
 /* ======================== 00_head.js ======================== */
 /* ============================================================================
  * EDUNEXT BAS — Baseline Assist Studio
@@ -81,7 +81,7 @@
   const BAS = Object.freeze({
     NAME: 'EDUNEXT BAS',
     SHORT: 'BAS',
-    VERSION: '1.8.0',
+    VERSION: '1.8.1',
     CODENAME: 'CSP-safe · Phản ứng tức thì · Chuyển bài chính xác',
     STUDIO: 'EDUNEXT_BAS',
     AUTHOR: 'EDUNEXT BAS',
@@ -4019,7 +4019,9 @@
         T.note = 'chờ AI chấm';
         return;
       }
-      if (now() - T.lastSendAt < 1200) return;
+      /* 600ms là đủ để widget nhận lượt vừa nộp; để 1,2s thì mỗi câu chậm
+         thêm cả giây so với mục tiêu ≤ 1 giây. */
+      if (now() - T.lastSendAt < 600) return;
       if (now() < T.retryAt) return;
 
       const content = String(last.content || '');

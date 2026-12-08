@@ -7,6 +7,12 @@ Bản phát hành trên repo là **gói đã đóng gói bảo vệ**. Bản ph�
 
 ---
 
+## 1.8.1 — 08/12/2026
+
+- **Đo trên mô phỏng 5 bài / 5 môn** (Tin, Toán, Anh, GDKTPL, Văn): trả lời lời mời “sẵn sàng →” trung bình ~0,28s, nộp đáp án 0,06–0,92s, bám bài kế 0,02s; **độ trễ lớn nhất 0,92s**, trung bình 0,31s.
+- **Giảm chờ giữa hai lượt** từ 1,2s xuống 0,6s — mỗi câu bớt được gần một giây mà vẫn không gửi trùng.
+- Kiểm chứng thêm trên chính bản phát hành đã đóng gói: cùng kịch bản 3 bài, độ trễ lớn nhất 0,69s, thứ tự bài đúng, kho đề chỉ nhận câu chấm đúng.
+
 ## 1.8.0 — 08/12/2026
 
 - **Phản ứng theo sự kiện:** theo dõi DOM khung chat, AI vừa nhả tin hay chip vừa hiện là vòng giải chạy ngay (gộp trong 250ms); nhịp dự phòng 1 giây. Bỏ các khoảng ngủ 600–1500ms sau mỗi lượt gửi: điền → bấm gửi trong ~0,3 giây.

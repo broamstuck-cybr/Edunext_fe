@@ -1,9 +1,9 @@
 {
-  "version": "1.8.0",
-  "latest": "1.8.0",
+  "version": "1.8.1",
+  "latest": "1.8.1",
   "url": "https://raw.githubusercontent.com/broamstuck-cybr/Edunext_fe/main/EDUNEXT_BAS.user.js",
-  "notes": "Bản 1.8.0 · phản ứng theo sự kiện (≤1 giây), đọc ý bot theo chữ + emoji, chuyển bài theo thứ tự gốc, kho đề chỉ nhận câu chấm đúng, kèm bản không mã hoá để đọc.",
-  "min": "1.8.0",
-  "builtAt": "2026-12-08T04:00:33.285Z",
-  "sha256": "c71cf04256eb40815e0c29b98f40f0ec30ade000c8a144ce302adc47cab199c5"
+  "notes": "Bản 1.8.1 · nhịp phản ứng đo được 0,3s trung bình (tối đa 0,9s) trên 5 bài/5 môn: trả lời sẵn sàng có mũi tên, nộp đáp án, ghi kho đề chỉ khi chấm đúng, bám đúng bài kế 1→2→3→4→5.",
+  "min": "1.8.1",
+  "builtAt": "2026-12-08T04:08:56.658Z",
+  "sha256": "517a6b71b94b0078e523805dc3fc09a9d7f0f13b5f0c7030a0c611e0e974216d"
 }

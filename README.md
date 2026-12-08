@@ -1,6 +1,6 @@
 # EDUNEXT BAS
 
-![version](https://img.shields.io/badge/version-1.8.0-informational)
+![version](https://img.shields.io/badge/version-1.8.1-informational)
 ![license](https://img.shields.io/badge/license-proprietary-lightgrey)
 ![platform](https://img.shields.io/badge/platform-Tampermonkey-black)
 
