@@ -2,7 +2,7 @@
 // @name         EDUNEXT BAS — EDUNEXT_BAS Edition
 // @name:vi      EDUNEXT BAS — Gia sư tự động (EDUNEXT_BAS)
 // @namespace    https://github.com/broamstuck-cybr/Edunext_fe/edunext-bas
-// @version 1.8.1
+// @version 1.9.1
 // @description  [BẢN ĐỌC ĐƯỢC · KHÔNG MÃ HOÁ] Tự động đọc đề, giải bằng API đa mô hình hoặc Assist Gemini, và nộp bài trên EduNext FPT. Nhấn Ctrl+E để ẩn/hiện GUI chạy ngầm.
 // @description:vi  Tự động giải bài EduNext bằng API (Gemini/OpenAI/Claude/OpenRouter/Groq/DeepSeek…) hoặc chuyển đề sang tab Gemini thật. Phím tắt Ctrl+E ẩn/hiện sổ bài.
 // @author       EDUNEXT_BAS
@@ -44,7 +44,7 @@
 // @connect      *
 // @noframes
 // ==/UserScript==
-/* Build: 2026-12-08T04:08:49.769Z · 17 tệp · EDUNEXT BAS */
+/* Build: 2026-12-08T09:34:34.955Z · 17 tệp · EDUNEXT BAS */
 /* ======================== 00_head.js ======================== */
 /* ============================================================================
  * EDUNEXT BAS — Baseline Assist Studio
@@ -81,7 +81,7 @@
   const BAS = Object.freeze({
     NAME: 'EDUNEXT BAS',
     SHORT: 'BAS',
-    VERSION: '1.8.1',
+    VERSION: '1.9.1',
     CODENAME: 'CSP-safe · Phản ứng tức thì · Chuyển bài chính xác',
     STUDIO: 'EDUNEXT_BAS',
     AUTHOR: 'EDUNEXT BAS',
@@ -339,7 +339,9 @@
       /* Tự chuyển bài: chỉ nhảy khi CHÍNH bài đích được đánh dấu chọn, nên giữ
          bật để một lượt chạy làm liền các bài trong chỉ tiêu. */
       advance: true,
-      paceMs: 20000,
+      /* Nhịp giữa hai lần gửi. 20s cũ làm mỗi lượt chậm thêm tới 20 giây dù
+         đáp án có sẵn; 6s vẫn đủ an toàn với giới hạn tần suất của EduNext. */
+      paceMs: 6000,
       /* Chỉ tiêu mỗi lượt: Toán 4 bài, môn khác 3 bài. 0 = không giới hạn. */
       limitMath: 4,
       limitOther: 3,
@@ -1389,6 +1391,25 @@
       return opts;
     }
 
+    /* Widget gắn question_block cho cả tin nhận xét ("Cách lập luận của bạn…
+       6 câu đúng"), nên quét từ cuối lên là gặp lời khen trước đề. Phân biệt
+       bằng nội dung: lời khen mở đầu bằng câu khen, không có dấu hỏi, không có
+       khuôn "Trả lời:", không có phương án A–D và không có động từ ra đề. */
+    const PRAISE_RE = /^\s*(?:chính xác|đúng rồi|tuyệt vời|rất tốt|quá tốt|giỏi lắm|hoàn hảo|well done|great job|excellent|cảm ơn|bạn (?:đã )?(?:làm|trả lời|hoàn thành|hiểu)|cách (?:lập luận|giải|làm|trình bày)(?: của bạn)?|lời (?:khen|nhận xét)|nhận xét|kết quả (?:của )?bạn|tổng kết|điểm (?:của )?bạn|số câu đúng)/i;
+    const PRAISE_STAT_RE = /\b\d{1,3}\s*câu\s*(?:đúng|sai|chính xác)\b|\b\d{1,3}\s*\/\s*\d{1,3}\s*câu\b/i;
+    const Q_CUE_RE = /\?|câu hỏi|trả lời\s*:|hãy\s+(?:tính|chứng|giải|tìm|xác|viết|nêu|điền|so sánh|phân tích|lập|cho biết)|(?:tính|tìm|xác định|chứng minh|giải phương trình|viết phương trình|nêu|điền vào|so sánh|phân tích)\b/i;
+
+    function looksFeedback(block, text) {
+      const t = String(text || '').trim();
+      if (!t) return false;
+      if (t.length > 420) return false;
+      if (!PRAISE_RE.test(t) && !PRAISE_STAT_RE.test(t)) return false;
+      if (Q_CUE_RE.test(t)) return false;
+      if (/(?:^|\n)\s*[A-D]\s*[).:]\s*\S/.test(t)) return false;
+      if (/!\[[^\]]*\]\(\s*https?:/i.test(t)) return false;
+      return true;
+    }
+
     /* Chọn đề đang thực sự chờ trả lời.
        Quy tắc vàng: đề phải MỚI HƠN lần nộp cuối, hoặc là lượt làm lại sau khi bị chấm sai. */
     function resolve(msgs) {
@@ -1414,6 +1435,7 @@
         if (m.role !== 'assistant') continue;
         const block = m.md.question_block;
         const t = norm(textOfBlock(block));
+        if (t.length >= 6 && looksFeedback(block, t)) continue;
         if (t.length >= 6 || (block && (block.canvas || block.image))) { qMsg = m; qIdx = i; break; }
       }
       if (!qMsg) return null;
@@ -1477,6 +1499,16 @@
       return !!a.id && String(a.id) === String(b.id);
     }
 
+    /* Cùng một đề nhưng khác id tin nhắn (widget chèn thêm phản hồi). Dùng cho
+       cổng chặn nộp: chỉ huỷ khi nội dung đề thật sự khác, tránh ca "huỷ oan
+       rồi giải lại từ đầu" đốt 13–80 giây mỗi lượt. */
+    function sameContent(a, b) {
+      if (!a || !b) return false;
+      const ta = norm(String(a.text || '')).slice(0, 300);
+      const tb = norm(String(b.text || '')).slice(0, 300);
+      return ta.length >= 12 && ta === tb;
+    }
+
     function cleanFeedback(content) {
       let s = String(content || '');
       s = s.replace(IMG_MD, ' ');
@@ -1498,6 +1530,7 @@
           const h = im.naturalHeight || im.height || 0;
           return w >= 120 && h >= 60 && !/avatar|icon|logo|emoji/i.test(im.className + ' ' + im.src);
         }).map((im) => im.currentSrc || im.src).filter(Boolean);
+        if (!imgs.length && looksFeedback(null, txt)) continue;
         if (txt.length > 24 || imgs.length) {
           return {
             state: 'pending', id: 'dom_' + hash32(txt.slice(0, 120)),
@@ -1510,7 +1543,7 @@
       return null;
     }
 
-    return { resolve, fromDom, imagesIn, stripImageMarkdown, kindOf, optionsOf, textOfBlock, cleanFeedback, sameQuestion };
+    return { resolve, fromDom, imagesIn, stripImageMarkdown, kindOf, optionsOf, textOfBlock, cleanFeedback, sameQuestion, sameContent, looksFeedback };
   })();
 
   /* ------------------------------------------------------------------ */
@@ -1735,6 +1768,13 @@
       }
 
       if (q && q.kind === 'mcq') body = fixChoice(body, q);
+
+      /* Câu trả lời ngắn: cắt phần giải thích dính sau đáp án. EduNext so khớp
+         chuỗi, nên "Trả lời: x = 1. Công thức: lim..." bị chấm sai dù ý đúng. */
+      if (!q || q.kind !== 'essay') {
+        body = body.replace(/\s*(?:Công thức|Giải thích|Vì|Do đó|Suy ra|Lưu ý)\s*[:：].*$/is, '').trim();
+        body = body.replace(/^(?:Đáp số|Kết quả)\s*[:：]\s*/i, '').trim();
+      }
 
       /* Bỏ tiền tố lặp, bỏ dấu ngoặc kép bao ngoài. */
       body = body.replace(PREFIX, '').trim();
@@ -5056,7 +5096,7 @@
         if (left > 0) await sleep(left);
         return;
       }
-      const gap = clamp(num(Settings.data.auto.paceMs, 20000), 4000, 120000);
+      const gap = clamp(num(Settings.data.auto.paceMs, 6000), 2500, 120000);
       const wait = num(S.lastSendAt, 0) + gap - now();
       if (wait > 300) {
         Log.info('RATE', 'Giữ nhịp gửi · chờ ' + Math.ceil(wait / 1000) + 's');
@@ -5336,6 +5376,11 @@
     let ticking = false;
     let tickingSince = 0;
 
+    /* Đáp án vừa giải, giữ theo nội dung đề. Cần cho ca "nộp bị huỷ rồi giải
+       lại": lần hai lấy lại đáp án trong 1ms thay vì bắt Gemini trả lời lại
+       (13–80 giây). Chỉ giữ 60 mục gần nhất. */
+    const recentAnswers = new Map();
+
     /* --- Theo dõi bài "không dùng được" để đổi bài, không cần để ý --- */
     let skipped = new Set();
     let skipBusy = false;
@@ -5445,7 +5490,7 @@
       }
       if (!busySince) busySince = t;
       const dur = t - busySince;
-      if (dur > 240000) {
+      if (dur > 90000) {
         busySince = 0;
         busyKicks = 0;
         S.lastError = 'trang không phản hồi';
@@ -5454,7 +5499,7 @@
         stop('trang không phản hồi');
         return;
       }
-      if (dur > 150000 && busyKicks < 1) {
+      if (dur > 25000 && busyKicks < 1) {
         busyKicks = 1;
         Log.warn('STALL', 'Chờ máy chủ ' + Math.round(dur / 1000) + 's không có chữ — thử bấm "Dừng trả lời" để gỡ khoá');
         const btn = Chat.chip(/^(Dừng trả lời|Stop response|Dừng)$/i);
@@ -5825,8 +5870,13 @@
         return false;
       }
       if (!Question.sameQuestion(cur, q)) {
-        Log.warn('SUBMIT', 'Đề đã đổi sang câu khác — huỷ nộp để không gửi nhầm đáp án');
-        return false;
+        /* Khác dấu vân tay có thể chỉ vì widget chèn tin mới — nội dung đề vẫn
+           y nguyên thì cứ nộp. Chỉ huỷ khi nội dung thật sự khác. */
+        if (!Question.sameContent || !Question.sameContent(cur, q)) {
+          Log.warn('SUBMIT', 'Đề đã đổi sang câu khác — huỷ nộp để không gửi nhầm đáp án');
+          return false;
+        }
+        Log.info('SUBMIT', 'Đề chỉ đổi id tin nhắn, nội dung không đổi — vẫn nộp');
       }
       return true;
     }
@@ -5835,6 +5885,12 @@
       const attemptKey = q.id + '#' + ((q.lastAssistant && q.lastAssistant.id) || 'x');
       if (Ledger.has(attemptKey)) {
         Log.info('SOLVE', 'Đề này đã xử lý — bỏ qua để không nộp trùng');
+        return;
+      }
+      /* Đang chờ AI cho đúng đề này → không hỏi thêm lần nữa. */
+      const inFlight = Ledger.get('run:' + attemptKey);
+      if (inFlight && inFlight.at && now() - inFlight.at < 240000) {
+        Log.info('SOLVE', 'Đang chờ AI cho đề này — không hỏi trùng');
         return;
       }
       const wrongs = wrongCount.get(q.id) || 0;
@@ -5863,7 +5919,28 @@
 
       const mode = Settings.data.engine;
       const solver = mode === 'assist' ? Assist : Engine;
-      let res = await solver.ask(q, { subject: S.subject, attempt: wrongs, images });
+      /* Một đề chỉ được hỏi AI MỘT lần tại một thời điểm. Cầu Gemini web trả
+         13–60 giây; nếu watchdog mở khoá giữa lúc chờ mà không có cờ này, mỗi
+         nhịp lại đẩy thêm một câu vào hàng đợi → bridge busy 230s, hỏng cả lượt. */
+      const runKey = 'run:' + attemptKey;
+      const answerKey = String(q.text || '').replace(/\s+/g, ' ').trim().toLowerCase().slice(0, 300);
+      const cached = answerKey.length >= 12 ? recentAnswers.get(answerKey) : null;
+      let res;
+      if (cached && now() - cached.at < 600000) {
+        Log.ok('SOLVE', 'Dùng lại đáp án vừa giải cho đề này — không gọi AI lần nữa');
+        res = { ok: true, text: cached.answer, ms: 0 };
+      } else {
+        Ledger.put(runKey, { at: now() });
+        try {
+          res = await solver.ask(q, { subject: S.subject, attempt: wrongs, images });
+        } finally {
+          Ledger.put(runKey, { at: 0 });
+        }
+        if (res && res.ok && answerKey.length >= 12) {
+          recentAnswers.set(answerKey, { answer: res.text, at: now() });
+          if (recentAnswers.size > 60) recentAnswers.delete(recentAnswers.keys().next().value);
+        }
+      }
       if (!S.running) return;
 
       if (!res.ok && mode === 'api' && Settings.data.engine !== 'assist') {
@@ -5973,10 +6050,15 @@
       const t0 = now();
       const deadline = t0 + 150000;
       let lastContent = '';
+      let round = 0;
 
       while (now() < deadline) {
-        await sleep(2200);
-        const r = await Edu.messages(S.lessonId, true);
+        /* Chấm điểm thường về trong vài trăm ms; poll 2,2s như bản cũ làm mất
+           tới 2 giây mỗi lượt. Đọc cache 400ms trong 8 giây đầu, sau đó mới
+           ép mạng theo nhịp thưa để không bắn 4 request/giây vào EduNext. */
+        round += 1;
+        await sleep(now() - t0 < 8000 ? 220 : 600);
+        const r = await Edu.messages(S.lessonId, round % 8 === 0);
         if (!r.ok || !r.list) continue;
         const list = r.list;
         for (let i = list.length - 1; i >= 0; i--) {
@@ -6039,7 +6121,20 @@
     }
 
     async function tick() {
-      if (ticking) return;
+      /* Lượt trước treo vì một await không trả về → tự mở khoá. Trước đây chỉ
+         nút "Giải lại" mới gỡ được, nên script im hẳn cho tới khi người dùng
+         để ý. */
+      if (ticking) {
+        /* 200s: dài hơn mọi lượt chờ AI thật (Gemini web 13–60s, có ảnh lâu hơn)
+           để không tự mở khoá giữa lúc đang chờ đáp án. */
+        if (tickingSince && now() - tickingSince > 200000) {
+          Log.warn('STALL', 'Lượt chạy treo ' + Math.round((now() - tickingSince) / 1000) + 's — mở khoá và chạy lại');
+          ticking = false;
+          tickingSince = 0;
+        } else {
+          return;
+        }
+      }
       if (!S.running) return;
       /* Nhịp sống của Runner phải cập nhật TRƯỚC mọi cổng chặn, nếu không bộ giám sát
          bên ngoài tưởng script chết trong khi nó chỉ đang chờ trang. */
@@ -6090,9 +6185,18 @@
 
         /* Bài rỗng (0 cấu trúc) → đổi bài sau 2 lần xác nhận, không cần để ý. */
         if (item && item.progress && item.progress.t === 0) {
+          /* 0 cấu trúc KHÔNG đồng nghĩa rỗng: bài tự soạn vẫn mở được hội
+             thoại. Chỉ bỏ khi không có hội thoại, không có nút Bắt đầu, và
+             đã chờ đủ lâu; có hội thoại thì cho 60 giây rồi mới bỏ. */
+          const hasConv = !!Edu.convId(S.lessonId);
+          const canStart = Widget.hasStartButton();
           emptyStreak += 1;
-          if (emptyStreak >= 2) {
-            await skipLesson('bài không có nội dung (0 cấu trúc)');
+          if (!hasConv && !canStart && emptyStreak >= 3) {
+            await skipLesson('bài không có nội dung (0 cấu trúc, không có hội thoại)');
+            return;
+          }
+          if (emptyStreak >= 50) {
+            await skipLesson('bài 0 cấu trúc, 60s không mở được nội dung');
             return;
           }
         } else {
@@ -6191,19 +6295,21 @@
             }
             /* Trước đây chỗ này đổi bài. Trang có thể chỉ đang chờ bạn/đang tải đề —
                đổi bài lúc đó chính là "web còn hỏi, script đã nhảy bài". Giữ nguyên. */
-            if (stuckSince && now() - stuckSince > 90000) {
+            if (stuckSince && now() - stuckSince > 20000) {
               if (stallNotedAt < stuckSince) {
                 stallNotedAt = now();
-                Log.warn('LESSON', '90s chưa ra đề mới — vẫn giữ bài này, không tự chuyển');
+                Log.warn('LESSON', '20s chưa ra đề mới — vẫn giữ bài này, không tự chuyển');
               }
-              if (now() - stuckSince > 300000) {
-                stop('5 phút không ra đề mới — dừng để bạn kiểm tra');
+              /* Quá 2 phút không có đề: bỏ bài này để chạy tiếp, thay vì dừng
+                 cả phiên (đúng ca "bài không có câu hỏi"). */
+              if (now() - stuckSince > 120000) {
+                await skipLesson('2 phút không ra đề mới');
               }
               return;
             }
-            if (stuckSince && now() - stuckSince > 55000 && nudgeFor !== stuckMsgId) {
+            if (stuckSince && now() - stuckSince > 12000 && nudgeFor !== stuckMsgId) {
               nudgeFor = stuckMsgId;
-              Log.warn('LESSON', 'Đứng im 55s — thử bấm "Bắt đầu học"');
+              Log.warn('LESSON', 'Đứng im 12s — thử bấm "Bắt đầu học"');
               await Widget.clickStart();
               return;
             }

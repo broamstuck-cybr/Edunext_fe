@@ -1,9 +1,9 @@
 {
-  "version": "1.8.1",
-  "latest": "1.8.1",
+  "version": "1.9.1",
+  "latest": "1.9.1",
   "url": "https://raw.githubusercontent.com/broamstuck-cybr/Edunext_fe/main/EDUNEXT_BAS.user.js",
-  "notes": "Bản 1.8.1 · nhịp phản ứng đo được 0,3s trung bình (tối đa 0,9s) trên 5 bài/5 môn: trả lời sẵn sàng có mũi tên, nộp đáp án, ghi kho đề chỉ khi chấm đúng, bám đúng bài kế 1→2→3→4→5.",
-  "min": "1.8.1",
-  "builtAt": "2026-12-08T04:08:56.658Z",
-  "sha256": "517a6b71b94b0078e523805dc3fc09a9d7f0f13b5f0c7030a0c611e0e974216d"
+  "notes": "Bản 1.9.1 · không còn lấy lời khen làm đề, chặn nộp lệch câu, chạy mượt hơn.",
+  "min": "1.9.1",
+  "builtAt": "2026-12-08T09:34:40.306Z",
+  "sha256": "dc4fa6917d55f06eb0afbb0d7850473ce3886d4ed03388e47529696eea8c9498"
 }
