@@ -1,12 +1,28 @@
+<p align="center">
+  <img width="100%" src=".github/atelier/cover.svg" alt="EduNext · BAS   /   Ghi chú" />
+</p>
+
 # EDUNEXT BAS
 
-![version](https://img.shields.io/badge/version-1.8.1-informational)
-![license](https://img.shields.io/badge/license-proprietary-lightgrey)
-![platform](https://img.shields.io/badge/platform-Tampermonkey-black)
+Tài liệu cho một tiện ích thử nghiệm trên EduNext.
+
+`Tiện ích · Đọc giới hạn và giấy phép trước`
+
+**Lối vào**
+
+<p>
+  <a href="#giới-hạn"><img src=".github/atelier/waypoint-1.svg" width="134" alt="Giới hạn" /></a>&nbsp;
+  <a href="#giấy-phép"><img src=".github/atelier/waypoint-2.svg" width="134" alt="Giấy phép" /></a>
+</p>
+
+<sub>1.8.1 · Proprietary · Tampermonkey</sub>
 
 Userscript chạy trên EduNext (FPT). Đọc đề trong bài học, lấy câu trả lời từ mô hình ngôn ngữ, điền vào ô soạn thảo và theo dõi kết quả nộp bài.
 
 ## Mục lục
+
+<details>
+<summary>Mở mục lục chi tiết</summary>
 
 - [Cách hoạt động](#cách-hoạt-động)
 - [Cài đặt](#cài-đặt)
@@ -16,6 +32,8 @@ Userscript chạy trên EduNext (FPT). Đọc đề trong bài học, lấy câu
 - [Giới hạn](#giới-hạn)
 - [Xử lý sự cố](#xử-lý-sự-cố)
 - [Giấy phép](#giấy-phép)
+
+</details>
 
 ## Cách hoạt động
 
@@ -120,6 +138,8 @@ sha256sum -c SHA256SUMS.txt
 Tệp trong repo là bản đã nén và làm rối, không phải mã nguồn gốc. Mã nguồn phát triển không công khai.
 
 Từ 1.7.0 bản phát hành **chạy mã trực tiếp, không dùng `eval`**. Lý do: EduNext phát `Content-Security-Policy` với `script-src` không có `unsafe-eval` và `require-trusted-types-for 'script'`; trên Chrome MV3, Tampermonkey chạy userscript trong ngữ cảnh bị chính sách đó áp lên nên `eval()` và `new Function()` đều bị chặn — bản mã hoá nhiều tầng trước đây không nạp được và chỉ hiện bảng đỏ *“trình quản lý userscript chặn eval”*. Gói mã hoá 2 tầng vẫn được giữ nội bộ cho môi trường cho phép `eval`, không phát hành ở đây.
+
+<img src=".github/atelier/chapter-1.svg" width="100%" alt="" />
 
 ## Giới hạn
 
